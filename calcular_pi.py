@@ -5,16 +5,13 @@ def calcular_pi():
     # Inicializar el entorno MPI
     comm = MPI.COMM_WORLD
     
-    # Obtener el número total de núcleos (procesos) solicitados
     num_procs = comm.Get_size()
     
-    # Obtener el identificador de este núcleo (0 es el maestro, el resto son trabajadores)
     rank = comm.Get_rank()
 
-    total_terminos = 1_000_000_000  # 1 mil millones de términos para precisión
+    total_terminos = 1_000_000_000
     terminos_por_nucleo = total_terminos // num_procs
 
-    # Cada núcleo calcula su rango de trabajo
     inicio = rank * terminos_por_nucleo
     # El último núcleo se queda con el residuo si la división no es exacta
     fin = total_terminos if rank == num_procs - 1 else inicio + terminos_por_nucleo
@@ -23,7 +20,7 @@ def calcular_pi():
     comm.Barrier()
     inicio_tiempo = time.time()
 
-    # --- CÁLCULO LOCAL (Cada núcleo hace su parte) ---
+    # --- CÁLCULO ---
     suma_parcial = 0.0
     for i in range(inicio, fin):
         termino = 1.0 / (2 * i + 1)
@@ -33,8 +30,6 @@ def calcular_pi():
             suma_parcial -= termino
 
     # --- COMUNICACIÓN MPI (Reducción) ---
-    # MPI.REDUCE toma las 'suma_parcial' de todos los núcleos, las suma (MPI.SUM)
-    # y le envía el resultado final únicamente al núcleo con RANK 0.
     suma_global = comm.reduce(suma_parcial, op=MPI.SUM, root=0)
 
     # --- EL MAESTRO MUESTRA EL RESULTADO ---
